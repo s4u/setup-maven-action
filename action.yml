@@ -74,6 +74,11 @@ inputs:
     default: 'true'
     required: false
 
+  cache-save:
+    description: 'Save cache after job; when false the cache is only restored'
+    default: 'true'
+    required: false
+
   cache-prefix:
     description: 'Cache key prefix'
     required: false
@@ -157,7 +162,16 @@ runs:
         jdk-file: '${{ inputs.java-jdkFile }}'
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      if: inputs.cache-enabled == 'true'
+      if: inputs.cache-enabled == 'true' && inputs.cache-save == 'true'
+      with:
+        path: |
+          ${{ inputs.cache-path }}
+          ${{ inputs.cache-path-add }}
+        key: ${{ inputs.cache-prefix }}${{ runner.os }}-jdk${{ inputs.java-version }}-${{ inputs.java-distribution }}-maven${{ inputs.maven-version }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: ${{ inputs.cache-prefix }}${{ runner.os }}-jdk${{ inputs.java-version }}-${{ inputs.java-distribution }}-maven${{ inputs.maven-version }}-
+
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.cache-enabled == 'true' && inputs.cache-save != 'true'
       with:
         path: |
           ${{ inputs.cache-path }}
