@@ -48,15 +48,29 @@ jobs:
       - run: mvn -V validate -Drequire.java=25 -Drequire.maven=3.10.0
         shell: bash
 
+  test-no-cache-save:
+    name: Test with cache restore only
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        with:
+          cache-save: false
+
+      - run: mvn -V validate -Drequire.java=25 -Drequire.maven=3.10.0
+        shell: bash
+
   test-ok:
     name: Test OK
     runs-on: ubuntu-latest
-    needs: [ test, test-default ]
+    needs: [ test, test-default, test-no-cache-save ]
     if: always()
 
     steps:
       - run: 'true'
-        if: join(needs.*.result, ',') == 'success,success'
+        if: join(needs.*.result, ',') == 'success,success,success'
 
       - run: 'false'
-        if: join(needs.*.result, ',') != 'success,success'
+        if: join(needs.*.result, ',') != 'success,success,success'
