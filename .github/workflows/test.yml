@@ -59,7 +59,7 @@ jobs:
         with:
           cache-save: false
 
-      - run: mvn -V validate -Drequire.java=25 -Drequire.maven=3.10.0
+      - run: mvn -V validate -Drequire.java=25 -Drequire.maven=3.10.3
         shell: bash
 
   test-ok:
