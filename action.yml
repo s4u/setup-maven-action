@@ -192,6 +192,19 @@ runs:
       shell: bash
       id: current-maven
 
+    # setup-maven only downloads Maven if it isn't in the tool cache
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.cache-enabled == 'true' && inputs.cache-save == 'true' && inputs.maven-version != steps.current-maven.outputs.version
+      with:
+        path: ${{ runner.tool_cache }}/maven/${{ inputs.maven-version }}
+        key: ${{ inputs.cache-prefix }}maven-${{ runner.os }}-${{ runner.arch }}-${{ inputs.maven-version }}
+
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.cache-enabled == 'true' && inputs.cache-save != 'true' && inputs.maven-version != steps.current-maven.outputs.version
+      with:
+        path: ${{ runner.tool_cache }}/maven/${{ inputs.maven-version }}
+        key: ${{ inputs.cache-prefix }}maven-${{ runner.os }}-${{ runner.arch }}-${{ inputs.maven-version }}
+
     - uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
       if: inputs.maven-version != steps.current-maven.outputs.version
       with:

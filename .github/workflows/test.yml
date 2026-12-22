@@ -94,15 +94,59 @@ jobs:
 
       - run: test -f ~/custom-cache/marker
 
+  test-maven-cache-save:
+    name: Test saving Maven to cache
+
+    strategy:
+      matrix:
+        os: [ 'ubuntu-latest', 'windows-latest', 'macOS-latest' ]
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        with:
+          maven-version: 3.8.8
+          cache-prefix: maven-cache-${{ github.run_id }}-
+
+      - run: touch "${RUNNER_TOOL_CACHE}/maven/3.8.8/marker"
+        shell: bash
+
+  test-maven-cache-restore:
+    name: Test restoring Maven from cache
+
+    strategy:
+      matrix:
+        os: [ 'ubuntu-latest', 'windows-latest', 'macOS-latest' ]
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+    needs: test-maven-cache-save
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        with:
+          maven-version: 3.8.8
+          cache-prefix: maven-cache-${{ github.run_id }}-
+          cache-save: false
+
+      - run: test -f "${RUNNER_TOOL_CACHE}/maven/3.8.8/marker" && mvn -V validate -Drequire.java=25 -Drequire.maven=3.8.8
+        shell: bash
+
   test-ok:
     name: Test OK
     runs-on: ubuntu-latest
-    needs: [ test, test-default, test-no-cache-save, test-cache-shared-key, test-cache-restore-keys ]
+    needs: [ test, test-default, test-no-cache-save, test-cache-shared-key, test-cache-restore-keys, test-maven-cache-save, test-maven-cache-restore ]
     if: always()
 
     steps:
       - run: 'true'
-        if: join(needs.*.result, ',') == 'success,success,success,success,success'
+        if: join(needs.*.result, ',') == 'success,success,success,success,success,success,success'
 
       - run: 'false'
-        if: join(needs.*.result, ',') != 'success,success,success,success,success'
+        if: join(needs.*.result, ',') != 'success,success,success,success,success,success,success'
