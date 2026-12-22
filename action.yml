@@ -83,6 +83,14 @@ inputs:
     description: 'Cache key prefix'
     required: false
 
+  cache-shared-key:
+    description: 'Cache key that can be shared by different jobs, to which a hash of all pom.xml files is appended; replaces the default key, including cache-prefix'
+    required: false
+
+  cache-restore-keys:
+    description: 'Custom cache restore keys; by default derived from the default key, or empty if cache-shared-key is set'
+    required: false
+
   cache-path:
     description: 'Cache path'
     default: '~/.m2/repository'
@@ -167,8 +175,8 @@ runs:
         path: |
           ${{ inputs.cache-path }}
           ${{ inputs.cache-path-add }}
-        key: ${{ inputs.cache-prefix }}${{ runner.os }}-jdk${{ inputs.java-version }}-${{ inputs.java-distribution }}-maven${{ inputs.maven-version }}-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ inputs.cache-prefix }}${{ runner.os }}-jdk${{ inputs.java-version }}-${{ inputs.java-distribution }}-maven${{ inputs.maven-version }}-
+        key: ${{ inputs.cache-shared-key || format('{0}{1}-jdk{2}-{3}-maven{4}-', inputs.cache-prefix, runner.os, inputs.java-version, inputs.java-distribution, inputs.maven-version) }}${{ hashFiles('**/pom.xml') }}
+        restore-keys: ${{ inputs.cache-restore-keys || !inputs.cache-shared-key && format('{0}{1}-jdk{2}-{3}-maven{4}-', inputs.cache-prefix, runner.os, inputs.java-version, inputs.java-distribution, inputs.maven-version) || '' }}
 
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: inputs.cache-enabled == 'true' && inputs.cache-save != 'true'
@@ -176,8 +184,8 @@ runs:
         path: |
           ${{ inputs.cache-path }}
           ${{ inputs.cache-path-add }}
-        key: ${{ inputs.cache-prefix }}${{ runner.os }}-jdk${{ inputs.java-version }}-${{ inputs.java-distribution }}-maven${{ inputs.maven-version }}-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ inputs.cache-prefix }}${{ runner.os }}-jdk${{ inputs.java-version }}-${{ inputs.java-distribution }}-maven${{ inputs.maven-version }}-
+        key: ${{ inputs.cache-shared-key || format('{0}{1}-jdk{2}-{3}-maven{4}-', inputs.cache-prefix, runner.os, inputs.java-version, inputs.java-distribution, inputs.maven-version) }}${{ hashFiles('**/pom.xml') }}
+        restore-keys: ${{ inputs.cache-restore-keys || !inputs.cache-shared-key && format('{0}{1}-jdk{2}-{3}-maven{4}-', inputs.cache-prefix, runner.os, inputs.java-version, inputs.java-distribution, inputs.maven-version) || '' }}
 
     - name: Installed Maven version
       run:  echo "version=$(mvn -q -v)" >> $GITHUB_OUTPUT

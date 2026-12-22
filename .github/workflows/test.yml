@@ -62,15 +62,47 @@ jobs:
       - run: mvn -V validate -Drequire.java=25 -Drequire.maven=3.10.3
         shell: bash
 
+  test-cache-shared-key:
+    name: Test with shared cache key
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        with:
+          cache-shared-key: custom-${{ github.run_id }}-
+          cache-path: ~/custom-cache
+
+      - run: mkdir -p ~/custom-cache && touch ~/custom-cache/marker
+
+  test-cache-restore-keys:
+    name: Test with cache restore keys
+    runs-on: ubuntu-latest
+    needs: test-cache-shared-key
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        with:
+          cache-save: false
+          cache-restore-keys: custom-${{ github.run_id }}-
+          cache-path: ~/custom-cache
+          # Ensures that the default cache key does not match
+          cache-prefix: other-
+
+      - run: test -f ~/custom-cache/marker
+
   test-ok:
     name: Test OK
     runs-on: ubuntu-latest
-    needs: [ test, test-default, test-no-cache-save ]
+    needs: [ test, test-default, test-no-cache-save, test-cache-shared-key, test-cache-restore-keys ]
     if: always()
 
     steps:
       - run: 'true'
-        if: join(needs.*.result, ',') == 'success,success,success'
+        if: join(needs.*.result, ',') == 'success,success,success,success,success'
 
       - run: 'false'
-        if: join(needs.*.result, ',') != 'success,success,success'
+        if: join(needs.*.result, ',') != 'success,success,success,success,success'
