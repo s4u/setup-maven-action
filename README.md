@@ -70,6 +70,19 @@ So we can use for action:
 | cache-path     | default cache path for Maven with value ~/.m2/repository |
 | cache-path-add | additional value for cache path                          |
 | cache-prefix   | prefix value for `key` and `restore-keys` cache params   |
+| cache-shared-key | `key` that can be shared by different jobs, to which the hash of all `pom.xml` files is appended; replaces the default key, including `cache-prefix` |
+| cache-restore-keys | custom `restore-keys`; by default derived from the default key, or empty if `cache-shared-key` is set |
+
+By default cache entries are specific to the operating system, JDK and Maven version. Use `cache-shared-key` and `cache-restore-keys` to
+e.g. have several jobs reuse the cache entry saved by a single job:
+
+```yaml
+      - uses: s4u/setup-maven-action@< version >
+        with:
+          cache-shared-key: maven-repository-
+          cache-restore-keys: maven-repository-
+          cache-save: false # Omit in the job that saves the cache
+```
 
 
 ## setup-maven
