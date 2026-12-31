@@ -144,6 +144,13 @@ inputs:
     description: 'override default path to settings.xml which is $HOME/.m2/settings.xml'
     required: false
 
+outputs:
+
+  # cache
+  cache-hit:
+    description: 'true if a cache entry with exactly the requested key was restored, false otherwise; does not cover the separately cached Maven distribution'
+    value: ${{ steps.cache.outputs.cache-hit == 'true' || steps.cache-restore.outputs.cache-hit == 'true' }}
+
 runs:
   using: 'composite'
 
@@ -171,6 +178,7 @@ runs:
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: inputs.cache-enabled == 'true' && inputs.cache-save == 'true'
+      id: cache
       with:
         path: |
           ${{ inputs.cache-path }}
@@ -180,6 +188,7 @@ runs:
 
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: inputs.cache-enabled == 'true' && inputs.cache-save != 'true'
+      id: cache-restore
       with:
         path: |
           ${{ inputs.cache-path }}
