@@ -85,6 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./
+        id: setup-maven
         with:
           cache-save: false
           cache-restore-keys: custom-${{ github.run_id }}-
@@ -93,6 +94,45 @@ jobs:
           cache-prefix: other-
 
       - run: test -f ~/custom-cache/marker
+
+      - run: test '${{ steps.setup-maven.outputs.cache-hit }}' = 'false'
+
+  test-cache-hit:
+    name: Test with exact cache match
+
+    strategy:
+      matrix:
+        cache-save: [ true, false ]
+      fail-fast: false
+
+    runs-on: ubuntu-latest
+    needs: test-cache-shared-key
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        id: setup-maven
+        with:
+          cache-save: ${{ matrix.cache-save }}
+          cache-shared-key: custom-${{ github.run_id }}-
+          cache-path: ~/custom-cache
+
+      - run: test '${{ steps.setup-maven.outputs.cache-hit }}' = 'true'
+
+  test-cache-disabled:
+    name: Test with cache disabled
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./
+        id: setup-maven
+        with:
+          cache-enabled: false
+
+      - run: test '${{ steps.setup-maven.outputs.cache-hit }}' = 'false'
 
   test-maven-cache-save:
     name: Test saving Maven to cache
@@ -141,12 +181,12 @@ jobs:
   test-ok:
     name: Test OK
     runs-on: ubuntu-latest
-    needs: [ test, test-default, test-no-cache-save, test-cache-shared-key, test-cache-restore-keys, test-maven-cache-save, test-maven-cache-restore ]
+    needs: [ test, test-default, test-no-cache-save, test-cache-shared-key, test-cache-restore-keys, test-cache-hit, test-cache-disabled, test-maven-cache-save, test-maven-cache-restore ]
     if: always()
 
     steps:
       - run: 'true'
-        if: join(needs.*.result, ',') == 'success,success,success,success,success,success,success'
+        if: join(needs.*.result, ',') == 'success,success,success,success,success,success,success,success,success'
 
       - run: 'false'
-        if: join(needs.*.result, ',') != 'success,success,success,success,success,success,success'
+        if: join(needs.*.result, ',') != 'success,success,success,success,success,success,success,success,success'

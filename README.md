@@ -84,6 +84,20 @@ e.g. have several jobs reuse the cache entry saved by a single job:
           cache-save: false # Omit in the job that saves the cache
 ```
 
+| outputs   | description                                              |
+|-----------|----------------------------------------------------------|
+| cache-hit | `true` if a cache entry with exactly the requested `key` was restored; `false` if an entry was restored using `restore-keys`, nothing was restored, or the cache is disabled |
+
+If `cache-hit` is `true`, then the cache is not saved after the job. Steps that only prepare its content can then be skipped:
+
+```yaml
+      - uses: s4u/setup-maven-action@< version >
+        id: setup-maven
+
+      - run: mvn dependency:go-offline
+        if: steps.setup-maven.outputs.cache-hit != 'true'
+```
+
 
 ## setup-maven
 
@@ -93,7 +107,7 @@ e.g. have several jobs reuse the cache entry saved by a single job:
 
 If the requested Maven version is not preinstalled on the runner, then it is downloaded once and cached with key
 `${{ inputs.cache-prefix }}maven-${{ runner.os }}-${{ runner.arch }}-${{ inputs.maven-version }}`.
-Of the cache params above, only `cache-enabled`, `cache-save` and `cache-prefix` apply to this cache entry.
+Of the cache params above, only `cache-enabled`, `cache-save` and `cache-prefix` apply to this cache entry. The `cache-hit` output does not cover it.
 
 ## maven-settings-action
 
